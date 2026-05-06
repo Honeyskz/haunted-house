@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Haunted House — McKamey Manor</title>
+<link href="https://fonts.googleapis.com/css2?family=Creepster&family=Cinzel+Decorative:wght@400;700;900&family=Josefin+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blood: #8b0000;
+    --blood-light: #c0392b;
+    --fog: #1a1a2e;
+    --dark: #0a0a0f;
+    --bone: #e8dcc8;
+    --rust: #6b2d0e;
+    --mist: rgba(255,255,255,0.04);
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--dark);
+    font-family: 'Josefin Sans', sans-serif;
+    cursor: none;
+  }
+
+  /* CURSOR PERSONALIZADO */
+  .cursor {
+    position: fixed;
+    width: 20px; height: 20px;
+    border: 2px solid var(--blood-light);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s, border-color 0.3s;
+    mix-blend-mode: difference;
+  }
+  .cursor-dot {
+    position: fixed;
+    width: 4px; height: 4px;
+    background: var(--blood-light);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+  }
+
+  /* FONDO CON EFECTO NOISE */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E");
+    background-size: 200px 200px;
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* CONTENEDOR PRINCIPAL */
+  .presentation {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+  }
+
+  /* SLIDES */
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.8s ease;
+    padding: 60px;
+    overflow: hidden;
+  }
+  .slide.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  /* SLIDE 0 — PORTADA */
+  .slide-cover {
+    background: radial-gradient(ellipse at center, #1a0000 0%, #0a0a0f 70%);
+    text-align: center;
+  }
+  .slide-cover::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: 
+      radial-gradient(circle at 20% 80%, rgba(139,0,0,0.15) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(139,0,0,0.10) 0%, transparent 50%);
+  }
+  .drip-container {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    display: flex;
+    justify-content: space-around;
+    pointer-events: none;
+  }
+  .drip {
+    width: 3px;
+    background: linear-gradient(to bottom, var(--blood), transparent);
+    animation: drip-fall 3s ease-in infinite;
+    opacity: 0.7;
+  }
+  @keyframes drip-fall {
+    0% { height: 0; transform: translateY(0); opacity: 0.8; }
+    60% { height: 120px; opacity: 0.6; }
+    100% { height: 180px; transform: translateY(20px); opacity: 0; }
+  }
+
+  .cover-eyeball {
+    position: relative;
+    width: 100px; height: 100px;
+    background: radial-gradient(circle, #fff 40%, #e0d0c0 60%, #8b7355 75%, #2d1a0e 85%, #000 100%);
+    border-radius: 50%;
+    margin: 0 auto 30px;
+    animation: eye-look 4s ease-in-out infinite;
+    box-shadow: 0 0 40px rgba(139,0,0,0.5), inset 0 0 20px rgba(0,0,0,0.5);
+  }
+  .cover-eyeball::before {
+    content: '';
+    position: absolute;
+    width: 30px; height: 30px;
+    background: radial-gradient(circle, #111 60%, #2d1a0e 100%);
+    border-radius: 50%;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    animation: pupil-move 4s ease-in-out infinite;
+  }
+  .cover-eyeball::after {
+    content: '';
+    position: absolute;
+    width: 8px; height: 8px;
+    background: rgba(255,255,255,0.9);
+    border-radius: 50%;
+    top: 25%; left: 30%;
+  }
+  @keyframes eye-look {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-5deg); }
+    75% { transform: rotate(5deg); }
+  }
+  @keyframes pupil-move {
+    0%, 100% { transform: translate(-50%, -50%); }
+    25% { transform: translate(-70%, -60%); }
+    50% { transform: translate(-30%, -40%); }
+    75% { transform: translate(-60%, -55%); }
+  }
+
+  .cover-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(2rem, 6vw, 5rem);
+    font-weight: 900;
+    color: var(--bone);
+    line-height: 1.1;
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 60px rgba(139,0,0,0.8), 0 0 120px rgba(139,0,0,0.4);
+    animation: flicker 5s infinite;
+    position: relative;
+    z-index: 1;
+  }
+  .cover-subtitle {
+    font-family: 'Josefin Sans', sans-serif;
+    font-size: clamp(0.7rem, 2vw, 1rem);
+    color: var(--blood-light);
+    letter-spacing: 0.5em;
+    text-transform: uppercase;
+    margin-top: 16px;
+    position: relative; z-index: 1;
+  }
+  .cover-tagline {
+    font-family: 'Josefin Sans', sans-serif;
+    font-size: clamp(0.6rem, 1.5vw, 0.85rem);
+    color: rgba(232,220,200,0.4);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-top: 40px;
+    position: relative; z-index: 1;
+    animation: pulse-opacity 2s ease-in-out infinite;
+  }
+  @keyframes pulse-opacity {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 0.8; }
+  }
+  @keyframes flicker {
+    0%, 95%, 100% { opacity: 1; }
+    96% { opacity: 0.7; }
+    97% { opacity: 1; }
+    98% { opacity: 0.3; }
+    99% { opacity: 1; }
+  }
+
+  /* SLIDES DE HABITACIONES */
+  .slide-room {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 60px;
+    align-items: center;
+    max-width: 1200px;
+    width: 100%;
+  }
+
+  .room-number-block {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .room-number {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(5rem, 12vw, 10rem);
+    font-weight: 900;
+    color: transparent;
+    -webkit-text-stroke: 2px rgba(139,0,0,0.3);
+    line-height: 1;
+    position: relative;
+  }
+  .room-icon {
+    font-size: clamp(3rem, 6vw, 5rem);
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    animation: icon-pulse 2s ease-in-out infinite;
+    filter: drop-shadow(0 0 20px rgba(139,0,0,0.8));
+  }
+  @keyframes icon-pulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); filter: drop-shadow(0 0 20px rgba(139,0,0,0.8)); }
+    50% { transform: translate(-50%, -50%) scale(1.1); filter: drop-shadow(0 0 40px rgba(192,57,43,1)); }
+  }
+  .room-label {
+    font-family: 'Josefin Sans', sans-serif;
+    font-size: 0.65rem;
+    color: var(--blood-light);
+    letter-spacing: 0.5em;
+    text-transform: uppercase;
+    margin-top: 12px;
+  }
+
+  .room-content {
+    border-left: 2px solid rgba(139,0,0,0.4);
+    padding-left: 40px;
+    position: relative;
+  }
+  .room-content::before {
+    content: '';
+    position: absolute;
+    left: -2px; top: 0;
+    width: 2px; height: 0;
+    background: var(--blood-light);
+    animation: line-grow 1s ease forwards 0.3s;
+  }
+  @keyframes line-grow {
+    to { height: 100%; }
+  }
+  .room-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(1.2rem, 3vw, 2.2rem);
+    color: var(--bone);
+    font-weight: 700;
+    margin-bottom: 30px;
+    text-shadow: 0 0 30px rgba(139,0,0,0.5);
+    line-height: 1.2;
+  }
+  .room-bullets {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .room-bullets li {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    color: rgba(232,220,200,0.75);
+    font-size: clamp(0.8rem, 1.5vw, 1rem);
+    font-weight: 300;
+    letter-spacing: 0.05em;
+    line-height: 1.5;
+    opacity: 0;
+    transform: translateX(20px);
+    animation: slide-in 0.5s ease forwards;
+  }
+  .room-bullets li:nth-child(1) { animation-delay: 0.4s; }
+  .room-bullets li:nth-child(2) { animation-delay: 0.6s; }
+  .room-bullets li:nth-child(3) { animation-delay: 0.8s; }
+  @keyframes slide-in {
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .bullet-mark {
+    color: var(--blood-light);
+    font-size: 0.7rem;
+    margin-top: 5px;
+    flex-shrink: 0;
+  }
+
+  /* BACKGROUNDS POR HABITACION */
+  .bg-1 { background: radial-gradient(ellipse at 30% 50%, #150a00 0%, #0a0a0f 70%); }
+  .bg-2 { background: radial-gradient(ellipse at 70% 30%, #0a0015 0%, #0a0a0f 70%); }
+  .bg-3 { background: radial-gradient(ellipse at 50% 70%, #000a15 0%, #0a0a0f 70%); }
+  .bg-4 { background: radial-gradient(ellipse at 20% 80%, #150000 0%, #0a0a0f 70%); }
+  .bg-5 { background: radial-gradient(ellipse at 80% 50%, #0a1500 0%, #0a0a0f 70%); }
+  .bg-6 { background: radial-gradient(ellipse at 40% 20%, #150800 0%, #0a0a0f 70%); }
+  .bg-7 { background: radial-gradient(ellipse at 60% 60%, #08001a 0%, #0a0a0f 70%); }
+
+  /* EFECTO VENAS EN BORDES */
+  .slide::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: 
+      linear-gradient(to right, rgba(139,0,0,0.15) 0%, transparent 8%),
+      linear-gradient(to left, rgba(139,0,0,0.15) 0%, transparent 8%),
+      linear-gradient(to bottom, rgba(139,0,0,0.1) 0%, transparent 6%),
+      linear-gradient(to top, rgba(139,0,0,0.1) 0%, transparent 6%);
+    pointer-events: none;
+  }
+
+  /* NAVEGACION */
+  .nav {
+    position: fixed;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    z-index: 100;
+  }
+  .nav-btn {
+    background: transparent;
+    border: 1px solid rgba(139,0,0,0.5);
+    color: var(--bone);
+    font-family: 'Josefin Sans', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    padding: 10px 24px;
+    cursor: none;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .nav-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--blood);
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+    z-index: -1;
+  }
+  .nav-btn:hover::before { transform: translateX(0); }
+  .nav-btn:hover { border-color: var(--blood); }
+  .nav-btn:disabled { opacity: 0.2; cursor: not-allowed; }
+
+  .progress-dots {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: rgba(139,0,0,0.3);
+    border: 1px solid rgba(139,0,0,0.5);
+    transition: all 0.3s;
+    cursor: none;
+  }
+  .dot.active {
+    background: var(--blood-light);
+    box-shadow: 0 0 10px var(--blood-light);
+    transform: scale(1.3);
+  }
+
+  /* NUMERO DE SLIDE */
+  .slide-counter {
+    position: fixed;
+    top: 40px;
+    right: 50px;
+    font-family: 'Josefin Sans', sans-serif;
+    font-size: 0.65rem;
+    color: rgba(139,0,0,0.6);
+    letter-spacing: 0.3em;
+    z-index: 100;
+  }
+
+  /* TRANSICION SANGRE */
+  .blood-wipe {
+    position: fixed;
+    inset: 0;
+    background: #0a0000;
+    z-index: 500;
+    transform: scaleY(0);
+    transform-origin: top;
+    pointer-events: none;
+  }
+  .blood-wipe.wipe-in {
+    animation: wipe-in 0.4s ease-in forwards;
+  }
+  .blood-wipe.wipe-out {
+    animation: wipe-out 0.4s ease-out forwards;
+    transform-origin: bottom;
+  }
+  @keyframes wipe-in {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+  }
+  @keyframes wipe-out {
+    from { transform: scaleY(1); }
+    to { transform: scaleY(0); }
+  }
+
+  /* LOGO ESQUINA */
+  .logo-corner {
+    position: fixed;
+    top: 40px;
+    left: 50px;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 0.65rem;
+    color: rgba(139,0,0,0.5);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    z-index: 100;
+  }
+
+  /* SCANLINES */
+  .scanlines {
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 3px,
+      rgba(0,0,0,0.08) 3px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .slide-room {
+      grid-template-columns: 1fr;
+      gap: 30px;
+      text-align: center;
+    }
+    .room-number-block { align-items: center; }
+    .room-content {
+      border-left: none;
+      border-top: 2px solid rgba(139,0,0,0.4);
+      padding-left: 0;
+      padding-top: 30px;
+    }
+    .room-bullets li { justify-content: center; }
+    .slide { padding: 40px 30px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-dot" id="cursorDot"></div>
+<div class="scanlines"></div>
+<div class="blood-wipe" id="bloodWipe"></div>
+
+<div class="logo-corner">McKamey Manor</div>
+<div class="slide-counter" id="slideCounter">01 / 08</div>
+
+<div class="presentation" id="presentation">
+
+  <!-- SLIDE 0: COVER -->
+  <div class="slide slide-cover active" id="slide-0">
+    <div class="drip-container" id="drips"></div>
+    <div class="cover-eyeball"></div>
+    <h1 class="cover-title">Haunted<br>House</h1>
+    <p class="cover-subtitle">The Ultimate Horror Experience</p>
+    <p class="cover-tagline">Click to enter — if you dare</p>
+  </div>
+
+  <!-- SLIDE 1: WHAT IS IT? -->
+  <div class="slide bg-1" id="slide-1">
+    <div class="slide-room">
+      <div class="room-number-block">
+        <div class="room-number" style="font-size:clamp(3rem,7vw,6rem);-webkit-text-stroke:2px rgba(139,0,0,0.4);">?<span class="room-icon">🏚️</span></div>
+        <p class="room-label">Introduction</p>
+      </div>
+      <div class="room-content">
+        <h2 class="room-title">What is a Haunted House?</h2>
+        <ul class="room-bullets">
+          <li><span class="bullet-mark">▸</span>A haunted house is a horror attraction designed to scare participants</li>
+          <li><span class="bullet-mark">▸</span>It uses dark rooms, scary decorations, actors, sounds and special effects</li>
+          <li><span class="bullet-mark">▸</span>It is an interactive experience — visitors walk through it and live the fear firsthand</li>
+          <li><span class="bullet-mark">▸</span>It can range from mild and fun to extreme and intense, depending on the type</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 2: HOW DOES IT WORK? -->
+  <div class="slide bg-2" id="slide-2">
+    <div class="slide-room">
+      <div class="room-number-block">
+        <div class="room-number" style="font-size:clamp(3rem,7vw,6rem);-webkit-text-stroke:2px rgba(139,0,0,0.4);">⚙️<span class="room-icon" style="font-size:clamp(1.5rem,3vw,2.5rem);top:20%;left:60%;">🔦</span></div>
+        <p class="room-label">Mechanics</p>
+      </div>
+      <div class="room-content">
+        <h2 class="room-title">How Does It Work?</h2>
+        <ul class="room-bullets">
+          <li><span class="bullet-mark">▸</span>Visitors move slowly through a series of dark, themed rooms</li>
+          <li><span class="bullet-mark">▸</span>Each room has its own scary scene, with sounds, lights and live actors</li>
+          <li><span class="bullet-mark">▸</span>The route is designed to build tension from start to finish</li>
+          <li><span class="bullet-mark">▸</span>Actors and props react to participants to make it feel real</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: WHO CAN ENTER? -->
+  <div class="slide bg-3" id="slide-3">
+    <div class="slide-room">
+      <div class="room-number-block">
+        <div class="room-number" style="font-size:clamp(3rem,7vw,6rem);-webkit-text-stroke:2px rgba(139,0,0,0.4);">👥<span class="room-icon" style="font-size:clamp(1.5rem,3vw,2.5rem);top:20%;left:60%;">🎟️</span></div>
+        <p class="room-label">Participants</p>
+      </div>
+      <div class="room-content">
+        <h2 class="room-title">Who Can Enter?</h2>
+        <ul class="room-bullets">
+          <li><span class="bullet-mark">▸</span>People can enter in groups — it's safer and more fun that way</li>
+          <li><span class="bullet-mark">▸</span>Adults of all ages are welcome</li>
+          <li><span class="bullet-mark">▸</span>Children may enter depending on their age and the intensity of the attraction</li>
+          <li><span class="bullet-mark">▸</span>Some extreme haunted houses are for adults only</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: RULES -->
+  <div class="slide bg-4" id="slide-4">
+    <div class="slide-room">
+      <div class="room-number-block">
+        <div class="room-number" style="font-size:clamp(3rem,7vw,6rem);-webkit-text-stroke:2px rgba(139,0,0,0.4);">📋<span class="room-icon" style="font-size:clamp(1.5rem,3vw,2.5rem);top:20%;left:60%;">⚠️</span></div>
+        <p class="room-label">Important</p>
+      </div>
+      <div class="room-content">
+        <h2 class="room-title">Rules</h2>
+        <ul class="room-bullets">
+          <li><span class="bullet-mark">▸</span>You must follow the guide or the instructions given at the start</li>
+          <li><span class="bullet-mark">▸</span>Do not run — it can be dangerous in the dark</li>
+          <li><span class="bullet-mark">▸</span>Do not touch the actors or the props</li>
+          <li><span class="bullet-mark">▸</span>If you want to leave, use the safe word or exit provided</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: ENTRY ROOM -->
+  <div class="slide bg-5" id="slide-5">
+    <div class="slide-room">
+      <div class="room-number-block">
+        <div class="room-number">01<span class="room-icon">🚪</span></div>
+        <p class="room-label">First room</p>
+      </div>
+      <div class="room-content">
+        <h2 class="room-title">Entry & Preparation Room</h2>
+        <ul class="room-bullets">
+          <li><span class="bullet-mark">▸</span>Initial space where rules and instructions are given</li>
+          <li><span class="bullet-mark">▸</span>Participants are introduced to the experience</li>
+          <li><span class="bullet-mark">▸</span>Entry zone and welcome to the horror</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 6: PSYCHOLOGICAL CONTROL -->
+  <div class="slide bg-6" id="slide-6">
+    <div class="slide-room">
+      <div class="room-number-block">
+        <div class="room-number">02<span class="room-icon">🧠</span></div>
+        <p class="room-label">Second room</p>
+      </div>
+      <div class="room-content">
+        <h2 class="room-title">Psychological Control Room</h2>
+        <ul class="room-bullets">
+          <li><span class="bullet-mark">▸</span>Designed to generate mental tension</li>
+          <li><span class="bullet-mark">▸</span>Lights, sounds and uncomfortable situations</li>
+          <li><span class="bullet-mark">▸</span>Focus on psychological pressure</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 7: DISORIENTATION CORRIDOR -->
+  <div class="slide bg-7" id="slide-7">
+    <div class="slide-room">
+      <div class="room-number-block">
+        <div class="room-number">03<span class="room-icon">🌀</span></div>
+        <p class="room-label">Third space</p>
+      </div>
+      <div class="room-content">
+        <h2 class="room-title">Disorientation Corridor</h2>
+        <ul class="room-bullets">
+          <li><span class="bullet-mark">▸</span>Dark path with obstacles and disturbing noises</li>
+          <li><span class="bullet-mark">▸</span>Designed to confuse and disorient the participant</li>
+          <li><span class="bullet-mark">▸</span>Extreme sensory overload</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 8: EXTREME SIMULATION -->
+  <div class="slide bg-1" id="slide-8">
+    <div class="slide-room">
+      <div class="room-number-block">
+        <div class="room-number">04<span class="room-icon">⚡</span></div>
+        <p class="room-label">Fourth room</p>
+      </div>
+      <div class="room-content">
+        <h2 class="room-title">Extreme Simulation Room</h2>
+        <ul class="room-bullets">
+          <li><span class="bullet-mark">▸</span>Intense situations recreated in a controlled environment</li>
+          <li><span class="bullet-mark">▸</span>Participant feels they are in real danger</li>
+          <li><span class="bullet-mark">▸</span>Maximum immersion and realism</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 9: CONFINEMENT -->
+  <div class="slide bg-2" id="slide-9">
+    <div class="slide-room">
+      <div class="room-number-block">
+        <div class="room-number">05<span class="room-icon">🔒</span></div>
+        <p class="room-label">Fifth room</p>
+      </div>
+      <div class="room-content">
+        <h2 class="room-title">Confinement Room</h2>
+        <ul class="room-bullets">
+          <li><span class="bullet-mark">▸</span>Reduced and oppressive space</li>
+          <li><span class="bullet-mark">▸</span>Provokes the feeling of being trapped</li>
+          <li><span class="bullet-mark">▸</span>Designed to trigger claustrophobia</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 10: ACTOR INTERACTION -->
+  <div class="slide bg-3" id="slide-10">
+    <div class="slide-room">
+      <div class="room-number-block">
+        <div class="room-number">06<span class="room-icon">👁️</span></div>
+        <p class="room-label">Sixth room</p>
+      </div>
+      <div class="room-content">
+        <h2 class="room-title">Actor Interaction Room</h2>
+        <ul class="room-bullets">
+          <li><span class="bullet-mark">▸</span>Actors interact directly with the participant</li>
+          <li><span class="bullet-mark">▸</span>Increases the realism of the experience</li>
+          <li><span class="bullet-mark">▸</span>Personalized scare scenarios</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 11: FINAL ROOM -->
+  <div class="slide bg-4" id="slide-11">
+    <div class="slide-room">
+      <div class="room-number-block">
+        <div class="room-number">07<span class="room-icon">💀</span></div>
+        <p class="room-label">Final room</p>
+      </div>
+      <div class="room-content">
+        <h2 class="room-title">Final Room</h2>
+        <ul class="room-bullets">
+          <li><span class="bullet-mark">▸</span>Last part of the route</li>
+          <li><span class="bullet-mark">▸</span>May include a surprise effect</li>
+          <li><span class="bullet-mark">▸</span>Marks the end of the experience</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nav-btn" id="prevBtn" onclick="navigate(-1)" disabled>← Back</button>
+  <div class="progress-dots" id="dots"></div>
+  <button class="nav-btn" id="nextBtn" onclick="navigate(1)">Next →</button>
+</nav>
+
+<script>
+  const cursor = document.getElementById('cursor');
+  const dot = document.getElementById('cursorDot');
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+    dot.style.left = e.clientX + 'px';
+    dot.style.top = e.clientY + 'px';
+  });
+
+  const dripsContainer = document.getElementById('drips');
+  for (let i = 0; i < 18; i++) {
+    const drip = document.createElement('div');
+    drip.className = 'drip';
+    drip.style.height = Math.random() * 80 + 40 + 'px';
+    drip.style.animationDelay = Math.random() * 3 + 's';
+    drip.style.animationDuration = (Math.random() * 2 + 2) + 's';
+    drip.style.opacity = Math.random() * 0.5 + 0.3;
+    dripsContainer.appendChild(drip);
+  }
+
+  const totalSlides = 12;
+  let current = 0;
+  let transitioning = false;
+
+  const dotsContainer = document.getElementById('dots');
+  for (let i = 0; i < totalSlides; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' active' : '');
+    d.onclick = () => goTo(i);
+    dotsContainer.appendChild(d);
+  }
+
+  function updateUI() {
+    document.querySelectorAll('.dot').forEach((d, i) => {
+      d.classList.toggle('active', i === current);
+    });
+    document.getElementById('prevBtn').disabled = current === 0;
+    document.getElementById('nextBtn').disabled = current === totalSlides - 1;
+    document.getElementById('slideCounter').textContent =
+      String(current + 1).padStart(2, '0') + ' / ' + String(totalSlides).padStart(2, '0');
+  }
+
+  function goTo(index) {
+    if (transitioning || index === current) return;
+    transitioning = true;
+    const wipe = document.getElementById('bloodWipe');
+    wipe.className = 'blood-wipe wipe-in';
+    setTimeout(() => {
+      document.getElementById('slide-' + current).classList.remove('active');
+      current = index;
+      document.getElementById('slide-' + current).classList.add('active');
+      updateUI();
+      wipe.className = 'blood-wipe wipe-out';
+      setTimeout(() => {
+        wipe.className = 'blood-wipe';
+        transitioning = false;
+      }, 400);
+    }, 400);
+  }
+
+  function navigate(dir) {
+    const next = current + dir;
+    if (next >= 0 && next < totalSlides) goTo(next);
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') navigate(1);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') navigate(-1);
+  });
+
+  document.getElementById('slide-0').addEventListener('click', () => navigate(1));
+
+  updateUI();
+</script>
+</body>
+</html>
